@@ -4,13 +4,15 @@ export type StatCardProps = {
   label: string
   value: string
   icon: ComponentType<{ className?: string }>
-  tone: 'emerald' | 'teal' | 'cyan'
+  tone: 'emerald' | 'teal' | 'cyan' | 'rose' | 'slate'
 }
 
 const toneClasses: Record<StatCardProps['tone'], string> = {
   emerald: 'from-emerald-500 to-emerald-600',
   teal: 'from-teal-500 to-cyan-500',
   cyan: 'from-cyan-500 to-sky-500',
+  rose: 'from-rose-500 to-red-500',
+  slate: 'from-slate-400 to-slate-500',
 }
 
 export function StatCard({ label, value, icon: Icon, tone }: StatCardProps) {

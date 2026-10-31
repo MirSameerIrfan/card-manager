@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
 import {
   CreditCard,
@@ -37,6 +37,8 @@ interface AddPaymentModalProps {
   isOpen: boolean;
   onClose: () => void;
   paymentToEdit?: EditablePayment | null;
+  /** The type selected when adding a new payment */
+  defaultType?: PaymentType;
   smartAddAvailable?: boolean;
 }
 
@@ -44,9 +46,12 @@ export function AddPaymentModal({
   isOpen,
   onClose,
   paymentToEdit = null,
+  defaultType = "credit_card",
   smartAddAvailable = false,
 }: AddPaymentModalProps) {
   const router = useRouter();
+  const id = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
   const [type, setType] = useState<PaymentType>("credit_card");
   const [frequency, setFrequency] = useState<RecurringFrequency>("monthly");
   const [isLoading, setIsLoading] = useState(false);
@@ -101,7 +106,7 @@ export function AddPaymentModal({
       return;
     }
 
-    setType("credit_card");
+    setType(defaultType);
     setName("");
     setProvider("");
     setAmount("");
@@ -111,7 +116,12 @@ export function AddPaymentModal({
     setCategory("");
     setAutoPay(false);
     setFrequency("monthly");
-  }, [isOpen, paymentToEdit]);
+  }, [isOpen, paymentToEdit, defaultType]);
+
+  // Move focus into the dialog so keyboard and screen reader users land in it
+  useEffect(() => {
+    if (isOpen) dialogRef.current?.focus();
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -195,11 +205,18 @@ export function AddPaymentModal({
       />
 
       {/* Modal - Styled like the dashboard cards */}
-      <div className="relative z-10 max-h-[calc(100vh-2rem)] w-full max-w-lg transform overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl shadow-emerald-900/20 transition-all sm:p-8">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={`${id}-title`}
+        tabIndex={-1}
+        className="relative z-10 max-h-[calc(100vh-2rem)] w-full max-w-lg transform overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl shadow-emerald-900/20 transition-all outline-none sm:p-8"
+      >
         {/* Header */}
         <div className="mb-8 flex items-center justify-between">
           <div>
-            <h2 className="text-2xl font-black text-gray-900">
+            <h2 id={`${id}-title`} className="text-2xl font-black text-gray-900">
               {isEditing ? "Edit Payment" : "Add Payment"}
             </h2>
             <p className="mt-1 text-sm text-gray-500">
@@ -209,7 +226,9 @@ export function AddPaymentModal({
             </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Close"
             className="rounded-xl bg-gray-100 p-2 text-gray-500 transition-colors hover:bg-gray-200 hover:text-gray-700"
           >
             <X className="h-5 w-5" />
@@ -222,11 +241,12 @@ export function AddPaymentModal({
           )}
 
           {/* Type Selector */}
-          <div className="grid grid-cols-3 gap-3">
+          <div role="group" aria-label="Payment type" className="grid grid-cols-3 gap-3">
             <button
               type="button"
               onClick={() => setType("credit_card")}
               disabled={isEditing}
+              aria-pressed={type === "credit_card"}
               className={`flex flex-col items-center justify-center gap-2 rounded-xl border p-3 text-sm font-semibold transition-all ${
                 type === "credit_card"
                   ? "border-emerald-500 bg-emerald-50 text-emerald-700 ring-2 ring-emerald-500 ring-offset-2"
@@ -240,6 +260,7 @@ export function AddPaymentModal({
               type="button"
               onClick={() => setType("loan")}
               disabled={isEditing}
+              aria-pressed={type === "loan"}
               className={`flex flex-col items-center justify-center gap-2 rounded-xl border p-3 text-sm font-semibold transition-all ${
                 type === "loan"
                   ? "border-emerald-500 bg-emerald-50 text-emerald-700 ring-2 ring-emerald-500 ring-offset-2"
@@ -253,6 +274,7 @@ export function AddPaymentModal({
               type="button"
               onClick={() => setType("recurring_bill")}
               disabled={isEditing}
+              aria-pressed={type === "recurring_bill"}
               className={`flex flex-col items-center justify-center gap-2 rounded-xl border p-3 text-sm font-semibold transition-all ${
                 type === "recurring_bill"
                   ? "border-emerald-500 bg-emerald-50 text-emerald-700 ring-2 ring-emerald-500 ring-offset-2"
@@ -267,10 +289,11 @@ export function AddPaymentModal({
           {/* Common Fields */}
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-semibold text-gray-700">
+              <label htmlFor={`${id}-name`} className="block text-sm font-semibold text-gray-700">
                 Name
               </label>
               <input
+                id={`${id}-name`}
                 required
                 type="text"
                 maxLength={100}
@@ -288,12 +311,13 @@ export function AddPaymentModal({
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-gray-700">
+              <label htmlFor={`${id}-provider`} className="block text-sm font-semibold text-gray-700">
                 Provider / Last 4 Digits
               </label>
               <div className="relative mt-1">
                 <Building2 className="absolute top-2.5 left-3 h-5 w-5 text-gray-400" />
                 <input
+                  id={`${id}-provider`}
                   required
                   type="text"
                   maxLength={100}
@@ -309,12 +333,13 @@ export function AddPaymentModal({
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-semibold text-gray-700">
+                <label htmlFor={`${id}-amount`} className="block text-sm font-semibold text-gray-700">
                   {type === "loan" ? "Monthly Payment" : "Amount Due"}
                 </label>
                 <div className="relative mt-1">
                   <DollarSign className="absolute top-2.5 left-3 h-5 w-5 text-gray-400" />
                   <input
+                    id={`${id}-amount`}
                     required
                     type="number"
                     min="0"
@@ -328,12 +353,13 @@ export function AddPaymentModal({
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-gray-700">
+                <label htmlFor={`${id}-date`} className="block text-sm font-semibold text-gray-700">
                   {type === "loan" ? "Next Payment" : "Due Date"}
                 </label>
                 <div className="relative mt-1">
                   <Calendar className="absolute top-2.5 left-3 h-5 w-5 text-gray-400" />
                   <input
+                    id={`${id}-date`}
                     required
                     type="date"
                     value={date}
@@ -347,12 +373,13 @@ export function AddPaymentModal({
             {/* Conditional Fields */}
             {type === "credit_card" && (
               <div>
-                <label className="block text-sm font-semibold text-gray-700">
+                <label htmlFor={`${id}-minimum`} className="block text-sm font-semibold text-gray-700">
                   Minimum Payment
                 </label>
                 <div className="relative mt-1">
                   <DollarSign className="absolute top-2.5 left-3 h-5 w-5 text-gray-400" />
                   <input
+                    id={`${id}-minimum`}
                     type="number"
                     min="0"
                     step="0.01"
@@ -367,12 +394,13 @@ export function AddPaymentModal({
 
             {type === "loan" && (
               <div>
-                <label className="block text-sm font-semibold text-gray-700">
+                <label htmlFor={`${id}-balance`} className="block text-sm font-semibold text-gray-700">
                   Remaining Balance
                 </label>
                 <div className="relative mt-1">
                   <DollarSign className="absolute top-2.5 left-3 h-5 w-5 text-gray-400" />
                   <input
+                    id={`${id}-balance`}
                     type="number"
                     min="0"
                     step="0.01"
@@ -388,10 +416,11 @@ export function AddPaymentModal({
             {type === "recurring_bill" && (
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-700">
+                  <label htmlFor={`${id}-category`} className="block text-sm font-semibold text-gray-700">
                     Category
                   </label>
                   <input
+                    id={`${id}-category`}
                     type="text"
                     maxLength={100}
                     placeholder="e.g. Utilities"
@@ -402,10 +431,11 @@ export function AddPaymentModal({
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-700">
+                  <label htmlFor={`${id}-frequency`} className="block text-sm font-semibold text-gray-700">
                     Frequency
                   </label>
                   <select
+                    id={`${id}-frequency`}
                     value={frequency}
                     onChange={(e) =>
                       setFrequency(e.target.value as RecurringFrequency)}
@@ -422,13 +452,13 @@ export function AddPaymentModal({
               <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 p-4">
                 <input
                   type="checkbox"
-                  id="autopay"
+                  id={`${id}-autopay`}
                   checked={autoPay}
                   onChange={(e) => setAutoPay(e.target.checked)}
                   className="h-5 w-5 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
                 />
                 <label
-                  htmlFor="autopay"
+                  htmlFor={`${id}-autopay`}
                   className="text-sm font-medium text-gray-700"
                 >
                   Auto-pay enabled

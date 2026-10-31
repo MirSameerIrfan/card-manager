@@ -163,18 +163,37 @@ export const getPaymentStatus = (
 }
 
 /**
- * Totals for the stat cards: every payment that is not Overdue, by the same
- * browser-local "today" as getPaymentStatus.
+ * Totals for the stat cards, split into Overdue payments and the rest by the
+ * same browser-local "today" as getPaymentStatus.
  */
 export const getUpcomingStats = (
   items: Array<{ date: Date | string; amount: number; autoPay: boolean }>,
 ) => {
-  const upcoming = items.filter(
-    (item) => getPaymentStatus(item.date, item.autoPay) !== 'Overdue',
-  )
+  const isOverdue = (item: (typeof items)[number]) =>
+    getPaymentStatus(item.date, item.autoPay) === 'Overdue'
+  const upcoming = items.filter((item) => !isOverdue(item))
+  const overdue = items.filter(isOverdue)
   return {
     totalDue: upcoming.reduce((sum, item) => sum + item.amount, 0),
     upcomingPaymentsCount: upcoming.length,
     autoPayCount: upcoming.filter((item) => item.autoPay).length,
+    overdueTotal: overdue.reduce((sum, item) => sum + item.amount, 0),
+    overdueCount: overdue.length,
   }
+}
+
+const pluralize = (count: number, noun: string) =>
+  `${count} ${noun}${count === 1 ? '' : 's'}`
+
+/** The line under the dashboard greeting. Overdue payments come first. */
+export const describeDuePayments = (overdueCount: number, dueThisWeekCount: number) => {
+  if (overdueCount === 0) {
+    return dueThisWeekCount === 0
+      ? 'No payments due this week.'
+      : `You have ${pluralize(dueThisWeekCount, 'payment')} due this week.`
+  }
+  const overdue = `You have ${pluralize(overdueCount, 'overdue payment')}`
+  return dueThisWeekCount === 0
+    ? `${overdue}.`
+    : `${overdue} and ${dueThisWeekCount} due this week.`
 }

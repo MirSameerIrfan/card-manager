@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import {
   formatDate,
   countDueThisWeekMonday,
+  describeDuePayments,
   getPaymentStatus,
   getUpcomingStats,
   localDateKey,
@@ -180,18 +181,27 @@ describe('getUpcomingStats', () => {
       totalDue: 0,
       upcomingPaymentsCount: 0,
       autoPayCount: 0,
+      overdueTotal: 0,
+      overdueCount: 0,
     })
   })
 
-  it('leaves overdue payments out and counts auto-pay among the rest', () => {
+  it('totals overdue payments separately and counts auto-pay among the rest', () => {
     expect(
       getUpcomingStats([
         { date: storedDay(-1), amount: 1, autoPay: true },
         { date: storedDay(0), amount: 10, autoPay: false },
         { date: storedDay(0), amount: 100, autoPay: true },
         { date: storedDay(30), amount: 1000, autoPay: true },
+        { date: storedDay(-40), amount: 5000, autoPay: false },
       ]),
-    ).toEqual({ totalDue: 1110, upcomingPaymentsCount: 3, autoPayCount: 2 })
+    ).toEqual({
+      totalDue: 1110,
+      upcomingPaymentsCount: 3,
+      autoPayCount: 2,
+      overdueTotal: 5001,
+      overdueCount: 2,
+    })
   })
 
   // Payments due yesterday, today and tomorrow, stored as UTC midnight. Only
@@ -226,8 +236,28 @@ describe('getUpcomingStats', () => {
           { date: new Date('2026-05-12T00:00:00.000Z'), amount: 10, autoPay: true },
           { date: new Date('2026-05-13T00:00:00.000Z'), amount: 100, autoPay: false },
         ]),
-      ).toEqual({ totalDue: 110, upcomingPaymentsCount: 2, autoPayCount: 1 })
+      ).toEqual({
+        totalDue: 110,
+        upcomingPaymentsCount: 2,
+        autoPayCount: 1,
+        overdueTotal: 1,
+        overdueCount: 1,
+      })
     })
+  })
+})
+
+describe('describeDuePayments', () => {
+  it.each([
+    [0, 0, 'No payments due this week.'],
+    [0, 1, 'You have 1 payment due this week.'],
+    [0, 3, 'You have 3 payments due this week.'],
+    [1, 0, 'You have 1 overdue payment.'],
+    [2, 0, 'You have 2 overdue payments.'],
+    [1, 1, 'You have 1 overdue payment and 1 due this week.'],
+    [2, 4, 'You have 2 overdue payments and 4 due this week.'],
+  ])('%i overdue, %i due this week -> %s', (overdue, dueThisWeek, expected) => {
+    expect(describeDuePayments(overdue, dueThisWeek)).toBe(expected)
   })
 })
 

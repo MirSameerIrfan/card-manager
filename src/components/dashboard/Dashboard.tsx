@@ -5,6 +5,7 @@ import {
   DollarSign,
   Landmark,
   Receipt,
+  TriangleAlert,
 } from "lucide-react";
 import { getRouteApi, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -25,6 +26,7 @@ import { PaymentHistory } from "./PaymentHistory";
 import { PaymentsSection } from "./PaymentsSection";
 import {
   countDueThisWeekMonday,
+  describeDuePayments,
   formatCurrency,
   formatDate,
   getFirstName,
@@ -43,6 +45,7 @@ export function Dashboard() {
   const data = routeApi.useLoaderData();
   const router = useRouter();
   const [isAddPaymentOpen, setIsAddPaymentOpen] = useState(false);
+  const [addPaymentType, setAddPaymentType] = useState<PaymentType>("credit_card");
   const [paymentToEdit, setPaymentToEdit] = useState<EditablePayment | null>(
     null,
   );
@@ -79,12 +82,7 @@ export function Dashboard() {
   const stats = getUpcomingStats(upcomingPayments);
   const dueThisWeekCount = countDueThisWeekMonday(upcomingPayments);
 
-  const dueThisWeekText =
-    dueThisWeekCount === 0
-      ? "No payments due this week."
-      : dueThisWeekCount === 1
-        ? "You have 1 payment due this week."
-        : `You have ${dueThisWeekCount} payments due this week.`;
+  const dueThisWeekText = describeDuePayments(stats.overdueCount, dueThisWeekCount);
 
   const statsItems: StatCardProps[] = [
     {
@@ -105,7 +103,20 @@ export function Dashboard() {
       icon: ArrowUpRight,
       tone: "cyan",
     },
+    {
+      // How many is in the line under the greeting
+      label: "Overdue",
+      value: formatCurrency(stats.overdueTotal),
+      icon: TriangleAlert,
+      tone: stats.overdueCount > 0 ? "rose" : "slate",
+    },
   ];
+
+  const openAddPayment = (type: PaymentType) => {
+    setPaymentToEdit(null);
+    setAddPaymentType(type);
+    setIsAddPaymentOpen(true);
+  };
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => setIsMounted(true));
@@ -118,10 +129,11 @@ export function Dashboard() {
     setDeletingId(id);
     try {
       const res = await deletePaymentFn({ data: { id, type } });
-      if (!res.success) throw new Error(res.error || "Failed");
+      if (!res.success) alert(res.error ?? "Failed to delete payment");
+      // Refreshed after a failure too, in case another tab changed it
       await router.invalidate();
     } catch (_error) {
-      alert("Failed to delete");
+      alert("Couldn't delete the payment. Please try again.");
     } finally {
       setDeletingId(null);
     }
@@ -135,10 +147,11 @@ export function Dashboard() {
       // The user's calendar day; the server only knows UTC.
       const paidOn = localDateKey();
       const res = await markPaymentPaidFn({ data: { id, type, paidOn } });
-      if (!res.success) throw new Error(res.error || "Failed");
+      // e.g. "already marked as paid" from another tab, which the refresh shows
+      if (!res.success) alert(res.error ?? "Failed to mark as paid");
       await router.invalidate();
     } catch (_error) {
-      alert("Failed to mark as paid");
+      alert("Couldn't mark the payment as paid. Please try again.");
     } finally {
       setMarkingPaidId(null);
     }
@@ -153,6 +166,7 @@ export function Dashboard() {
           setPaymentToEdit(null);
         }}
         paymentToEdit={paymentToEdit}
+        defaultType={addPaymentType}
         smartAddAvailable={data.smartAddAvailable}
       />
       <PaymentCalendarModal
@@ -171,10 +185,7 @@ export function Dashboard() {
           displayName={displayName}
           dueText={dueThisWeekText}
           onOpenCalendar={() => setIsCalendarOpen(true)}
-          onAddPayment={() => {
-            setPaymentToEdit(null);
-            setIsAddPaymentOpen(true);
-          }}
+          onAddPayment={() => openAddPayment("credit_card")}
         />
 
         <StatsGrid stats={statsItems} />
@@ -184,6 +195,8 @@ export function Dashboard() {
           count={data.creditCards.length}
           icon={CreditCard}
           iconClassName="bg-emerald-100 text-emerald-600"
+          addLabel="Add a credit card"
+          onAdd={() => openAddPayment("credit_card")}
         >
           {data.creditCards.map((card) => (
             <PaymentCard
@@ -194,6 +207,11 @@ export function Dashboard() {
               date={formatDate(card.dueDate)}
               status={getPaymentStatus(card.dueDate, false)}
               icon={CreditCard}
+              detail={
+                card.minimumPayment > 0
+                  ? `Minimum ${formatCurrency(card.minimumPayment)}`
+                  : undefined
+              }
               onEdit={() => {
                 setPaymentToEdit({
                   id: card.id,
@@ -220,6 +238,8 @@ export function Dashboard() {
           count={data.loans.length}
           icon={Landmark}
           iconClassName="bg-blue-100 text-blue-600"
+          addLabel="Add a loan"
+          onAdd={() => openAddPayment("loan")}
         >
           {data.loans.map((loan) => (
             <PaymentCard
@@ -230,6 +250,12 @@ export function Dashboard() {
               date={formatDate(loan.nextPayment)}
               status={getPaymentStatus(loan.nextPayment, loan.autoPay)}
               icon={Landmark}
+              detail={
+                // 0 means no balance was entered (or it is paid off)
+                loan.remainingBalance > 0
+                  ? `${formatCurrency(loan.remainingBalance)} remaining`
+                  : undefined
+              }
               onEdit={() => {
                 setPaymentToEdit({
                   id: loan.id,
@@ -256,6 +282,8 @@ export function Dashboard() {
           count={data.recurringBills.length}
           icon={Receipt}
           iconClassName="bg-purple-100 text-purple-600"
+          addLabel="Add a recurring bill"
+          onAdd={() => openAddPayment("recurring_bill")}
         >
           {data.recurringBills.map((bill) => (
             <PaymentCard
