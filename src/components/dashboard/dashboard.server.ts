@@ -34,6 +34,18 @@ export const requireVerifiedUser = (session: DashboardSession) => {
   return session.user;
 };
 
+/**
+ * The AI that reads bills for Smart add: Gemini when GEMINI_API_KEY is set,
+ * otherwise Claude when ANTHROPIC_API_KEY is set. null until one is set, and
+ * Smart add shows as "coming soon".
+ */
+export const getSmartAddProvider = (): "Gemini" | "Claude" | null =>
+  process.env.GEMINI_API_KEY
+    ? "Gemini"
+    : process.env.ANTHROPIC_API_KEY
+      ? "Claude"
+      : null;
+
 export async function getDashboardData(
   db: PaymentDb,
   session: DashboardSession,
@@ -72,8 +84,7 @@ export async function getDashboardData(
     loans,
     recurringBills,
     paymentHistory,
-    // Smart add shows as "coming soon" until ANTHROPIC_API_KEY is set
-    smartAddAvailable: Boolean(process.env.ANTHROPIC_API_KEY),
+    smartAddProvider: getSmartAddProvider(),
   };
 }
 

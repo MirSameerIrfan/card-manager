@@ -13,7 +13,7 @@ import {
   markPaymentPaid,
   updatePayment,
 } from "./dashboard.server";
-import { ExtractPaymentSchema, extractPayment } from "./smart-add.server";
+import { ExtractPaymentSchema, extractPayment, scanBill } from "./smart-add.server";
 
 // The handlers stay thin: they read the session from the incoming request and
 // hand it to dashboard.server.ts, which rejects anything but a verified user
@@ -59,3 +59,7 @@ export const extractPaymentFn = createServerFn({ method: "POST" })
   .handler(async ({ data }) =>
     extractPayment(prisma, await getRequestSession(), data),
   );
+
+export const scanBillFn = createServerFn({ method: "POST" })
+  .inputValidator(ExtractPaymentSchema)
+  .handler(async ({ data }) => scanBill(prisma, await getRequestSession(), data));

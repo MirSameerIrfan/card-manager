@@ -302,13 +302,16 @@ describe('getDashboardData', () => {
   })
 
   it.each([
-    ['set', 'sk-ant-test', true],
-    ['empty', '', false],
-  ])('reports Smart add as available only when ANTHROPIC_API_KEY is %s', async (_label, key, available) => {
-    vi.stubEnv('ANTHROPIC_API_KEY', key)
+    ['only GEMINI_API_KEY is set', 'gemini-test', '', 'Gemini'],
+    ['only ANTHROPIC_API_KEY is set', '', 'sk-ant-test', 'Claude'],
+    ['both keys are set', 'gemini-test', 'sk-ant-test', 'Gemini'],
+    ['neither key is set', '', '', null],
+  ])('reports the Smart add provider when %s', async (_label, gemini, anthropic, provider) => {
+    vi.stubEnv('GEMINI_API_KEY', gemini)
+    vi.stubEnv('ANTHROPIC_API_KEY', anthropic)
     const { db } = createFakeDb()
     const result = await getDashboardData(db, verifiedSession)
-    expect(result.smartAddAvailable).toBe(available)
+    expect(result.smartAddProvider).toBe(provider)
     vi.unstubAllEnvs()
   })
 })

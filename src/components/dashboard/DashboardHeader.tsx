@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { CalendarDays, Plus } from 'lucide-react'
 
 type DashboardHeaderProps = {
@@ -6,6 +7,8 @@ type DashboardHeaderProps = {
   dueText: string
   onOpenCalendar: () => void
   onAddPayment: () => void
+  /** The Scan a Bill button, when Smart add is available */
+  scanButton?: ReactNode
 }
 
 export function DashboardHeader({
@@ -14,6 +17,7 @@ export function DashboardHeader({
   dueText,
   onOpenCalendar,
   onAddPayment,
+  scanButton,
 }: DashboardHeaderProps) {
   return (
     <section className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
@@ -26,6 +30,7 @@ export function DashboardHeader({
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
+        {scanButton}
         <button
           onClick={onOpenCalendar}
           className="inline-flex items-center justify-center gap-2 self-start rounded-xl border border-emerald-200 bg-white px-6 py-3 text-base font-semibold text-emerald-700 shadow-sm transition-all hover:translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-50"

@@ -1,31 +1,26 @@
 import { useRef, useState } from 'react'
 import { FileUp, Sparkles } from 'lucide-react'
 import { extractPaymentFn } from './dashboard.functions'
-import { SMART_ADD_FILE_TYPES, SMART_ADD_MAX_FILE_BYTES, localDateKey } from './dashboard-utils'
+import { SMART_ADD_FILE_TYPES, localDateKey } from './dashboard-utils'
+import { prepareSmartAddFile } from './smart-add-file'
 import type { ExtractedPayment } from './smart-add.server'
 
-type FileType = (typeof SMART_ADD_FILE_TYPES)[number]
+export type SmartAddProvider = 'Gemini' | 'Claude'
 
-const readAsBase64 = (file: File) =>
-  new Promise<string>((resolve, reject) => {
-    const reader = new FileReader()
-    // A data URL: "data:<type>;base64,<data>"
-    reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '')
-    reader.onerror = () => reject(reader.error)
-    reader.readAsDataURL(file)
-  })
-
-const isFileType = (type: string): type is FileType =>
-  (SMART_ADD_FILE_TYPES as readonly string[]).includes(type)
+/** How the privacy note names each AI */
+export const smartAddProviderLabel: Record<SmartAddProvider, string> = {
+  Gemini: "Gemini, Google's AI",
+  Claude: "Claude, Anthropic's AI",
+}
 
 type SmartAddPanelProps = {
-  /** false until the server has an Anthropic API key: shows "coming soon" */
-  available: boolean
+  /** null until the server has an AI API key: shows "coming soon" */
+  provider: SmartAddProvider | null
   onFill: (payment: ExtractedPayment) => void
 }
 
-/** Paste a bill or upload a photo/PDF of it; Claude suggests the payment. */
-export function SmartAddPanel({ available, onFill }: SmartAddPanelProps) {
+/** Paste a bill or upload a photo/PDF of it; the AI suggests the payment. */
+export function SmartAddPanel({ provider, onFill }: SmartAddPanelProps) {
   const [text, setText] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -34,27 +29,21 @@ export function SmartAddPanel({ available, onFill }: SmartAddPanelProps) {
 
   const handleFill = async () => {
     setMessage(null)
-    if (file && !isFileType(file.type)) {
-      setMessage({ isError: true, text: 'Use a JPG, PNG, GIF, or WebP photo, or a PDF.' })
-      return
-    }
-    if (file && file.size > SMART_ADD_MAX_FILE_BYTES) {
-      setMessage({ isError: true, text: 'That file is over 4 MB. Try a smaller photo or a screenshot.' })
-      return
-    }
-
     setIsReading(true)
     try {
+      // A large photo is shrunk first so it fits under the upload limit
+      const upload = file ? await prepareSmartAddFile(file) : null
+      if (upload && 'error' in upload) {
+        setMessage({ isError: true, text: upload.error })
+        return
+      }
       // The user's calendar day, for due dates printed without a year
       const today = localDateKey()
       const res = await extractPaymentFn({
-        data:
-          file && isFileType(file.type)
-            ? { file: { mediaType: file.type, data: await readAsBase64(file) }, today }
-            : { text, today },
+        data: upload ? { file: upload.file, today } : { text, today },
       })
-      if (!res.success || !res.payment) {
-        setMessage({ isError: true, text: res.error ?? "Claude couldn't read that." })
+      if (!res.success) {
+        setMessage({ isError: true, text: res.error })
         return
       }
       onFill(res.payment)
@@ -69,19 +58,19 @@ export function SmartAddPanel({ available, onFill }: SmartAddPanelProps) {
     }
   }
 
-  if (!available) {
+  if (!provider) {
     return (
       <div className="space-y-1 rounded-xl border border-dashed border-gray-300 bg-gray-50 p-4">
         <p className="flex items-center gap-2 text-sm font-bold text-gray-900">
           <Sparkles className="h-4 w-4 text-emerald-600" />
-          Fill in from a bill with Claude
+          Fill in from a bill with AI
           <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700">
             Coming soon
           </span>
         </p>
         <p className="text-sm text-gray-600">
-          Soon you'll be able to paste a bill or upload a photo of it, and Claude will fill in
-          this form for you.
+          Soon you'll be able to paste a bill or upload a photo of it, and AI will fill in this
+          form for you.
         </p>
       </div>
     )
@@ -91,7 +80,7 @@ export function SmartAddPanel({ available, onFill }: SmartAddPanelProps) {
     <div className="space-y-3 rounded-xl border border-dashed border-emerald-300 bg-emerald-50/50 p-4">
       <p className="flex items-center gap-2 text-sm font-bold text-gray-900">
         <Sparkles className="h-4 w-4 text-emerald-600" />
-        Fill in from a bill with Claude
+        Fill in from a bill with {provider}
       </p>
       <textarea
         rows={3}
@@ -142,8 +131,8 @@ export function SmartAddPanel({ available, onFill }: SmartAddPanelProps) {
         </p>
       ) : null}
       <p className="text-xs text-gray-500">
-        What you add here is sent to Claude, Anthropic's AI, to read it, and isn't stored by
-        MoneyScope. Don't include full card or account numbers.
+        What you add here is sent to {smartAddProviderLabel[provider]}, to read it, and isn't
+        stored by MoneyScope. Don't include full card or account numbers.
       </p>
     </div>
   )

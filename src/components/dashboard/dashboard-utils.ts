@@ -70,17 +70,31 @@ export const nextDueDate = (date: Date | string, frequency = 'monthly') => {
   return next
 }
 
-/** Files Smart add accepts: the image and PDF types Claude reads. */
+/** Files Smart add accepts: the image and PDF types both Gemini and Claude read. */
 export const SMART_ADD_FILE_TYPES = [
   'image/jpeg',
   'image/png',
-  'image/gif',
   'image/webp',
   'application/pdf',
 ] as const
 
 /** Under Netlify's 6 MB request limit once base64-encoded (4/3 larger). */
 export const SMART_ADD_MAX_FILE_BYTES = 4 * 1024 * 1024
+
+export type SmartAddFileType = (typeof SMART_ADD_FILE_TYPES)[number]
+
+export const isSmartAddFileType = (type: string): type is SmartAddFileType =>
+  (SMART_ADD_FILE_TYPES as readonly string[]).includes(type)
+
+/** Why Smart add can't take a file, or null if it can. */
+export const checkSmartAddFile = (file: { type: string; size: number }) => {
+  if (!isSmartAddFileType(file.type)) return 'Use a JPG, PNG, or WebP photo, or a PDF.'
+  if (file.size > SMART_ADD_MAX_FILE_BYTES) {
+    return 'That file is over 4 MB. Try a smaller photo or a screenshot.'
+  }
+  return null
+}
+
 
 export const getTimeOfDayGreeting = () => {
   const hour = new Date().getHours()

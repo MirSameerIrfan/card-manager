@@ -316,7 +316,7 @@ Loader data is the source of truth: after a mutation, components call `router.in
 - [x] 💾 Cloud storage in PostgreSQL, synced across devices
 - [x] ✅ Mark payments as paid, with a payment history
 - [ ] 📱 Mobile app (React Native)
-- [ ] ✨ Smart add: Claude fills in a payment from a pasted bill, photo, or PDF (built; turns on with `ANTHROPIC_API_KEY`)
+- [ ] ✨ Smart add: scan a photo or PDF of a bill or EMI notice and the payment is saved, or fill in the form from a pasted bill (built; reads with Gemini when `GEMINI_API_KEY` is set, otherwise Claude with `ANTHROPIC_API_KEY`)
 - [ ] 📊 Payment analytics
 - [ ] 📈 Spending insights and reports
 - [ ] 🌐 Multi-currency support

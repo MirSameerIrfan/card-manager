@@ -1,11 +1,13 @@
 import {
   ArrowUpRight,
   Bell,
+  CircleCheckBig,
   CreditCard,
   DollarSign,
   Landmark,
   Receipt,
   TriangleAlert,
+  X,
 } from "lucide-react";
 import { getRouteApi, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -24,6 +26,8 @@ import { StatsGrid } from "./StatsGrid";
 import { PaymentCard } from "./PaymentCard";
 import { PaymentHistory } from "./PaymentHistory";
 import { PaymentsSection } from "./PaymentsSection";
+import { ScanBillButton } from "./ScanBillButton";
+import type { ExtractedPayment } from "./smart-add.server";
 import {
   countDueThisWeekMonday,
   describeDuePayments,
@@ -49,6 +53,11 @@ export function Dashboard() {
   const [paymentToEdit, setPaymentToEdit] = useState<EditablePayment | null>(
     null,
   );
+  const [scanPrefill, setScanPrefill] = useState<ExtractedPayment | null>(null);
+  const [scanNotice, setScanNotice] = useState<{
+    isError: boolean;
+    text: string;
+  } | null>(null);
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -112,11 +121,30 @@ export function Dashboard() {
     },
   ];
 
-  const openAddPayment = (type: PaymentType) => {
+  const openAddPayment = (type: PaymentType, prefill: ExtractedPayment | null = null) => {
     setPaymentToEdit(null);
+    setScanPrefill(prefill);
     setAddPaymentType(type);
     setIsAddPaymentOpen(true);
   };
+
+  const smartAddProvider = data.smartAddProvider;
+  const scanButton = smartAddProvider ? (
+    <ScanBillButton
+      onStart={() => setScanNotice(null)}
+      onSaved={async (payment) => {
+        await router.invalidate();
+        const amount = payment.amount === undefined ? "" : ` ${formatCurrency(payment.amount)}`;
+        const due = payment.dueDate ? ` due ${formatDate(payment.dueDate)}` : "";
+        setScanNotice({
+          isError: false,
+          text: `Added "${payment.name}":${amount}${due}. Check it against your bill, and use Edit on its card to fix anything ${smartAddProvider} misread.`,
+        });
+      }}
+      onNeedsDetails={(payment) => openAddPayment(payment.type ?? "credit_card", payment)}
+      onError={(text) => setScanNotice({ isError: true, text })}
+    />
+  ) : null;
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => setIsMounted(true));
@@ -164,10 +192,12 @@ export function Dashboard() {
         onClose={() => {
           setIsAddPaymentOpen(false);
           setPaymentToEdit(null);
+          setScanPrefill(null);
         }}
         paymentToEdit={paymentToEdit}
         defaultType={addPaymentType}
-        smartAddAvailable={data.smartAddAvailable}
+        prefill={scanPrefill}
+        smartAddProvider={smartAddProvider}
       />
       <PaymentCalendarModal
         isOpen={isCalendarOpen}
@@ -186,7 +216,36 @@ export function Dashboard() {
           dueText={dueThisWeekText}
           onOpenCalendar={() => setIsCalendarOpen(true)}
           onAddPayment={() => openAddPayment("credit_card")}
+          scanButton={scanButton}
         />
+
+        {scanNotice ? (
+          <div
+            role={scanNotice.isError ? "alert" : "status"}
+            className={`flex items-start justify-between gap-4 rounded-2xl border px-5 py-4 text-sm font-medium shadow-sm ${
+              scanNotice.isError
+                ? "border-rose-200 bg-rose-50 text-rose-700"
+                : "border-emerald-200 bg-emerald-50 text-emerald-800"
+            }`}
+          >
+            <p className="flex items-start gap-3">
+              {scanNotice.isError ? (
+                <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+              ) : (
+                <CircleCheckBig className="mt-0.5 h-4 w-4 shrink-0" />
+              )}
+              {scanNotice.text}
+            </p>
+            <button
+              type="button"
+              onClick={() => setScanNotice(null)}
+              aria-label="Dismiss"
+              className="rounded-lg p-1 opacity-70 transition-opacity hover:opacity-100"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        ) : null}
 
         <StatsGrid stats={statsItems} />
 

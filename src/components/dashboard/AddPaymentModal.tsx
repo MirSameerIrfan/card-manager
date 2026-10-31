@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { addPaymentFn, updatePaymentFn } from "./dashboard.functions";
 import { toDateKey } from "./dashboard-utils";
-import { SmartAddPanel } from "./SmartAddPanel";
+import { SmartAddPanel, type SmartAddProvider } from "./SmartAddPanel";
 import type { ExtractedPayment } from "./smart-add.server";
 
 type PaymentType = "credit_card" | "loan" | "recurring_bill";
@@ -39,7 +39,9 @@ interface AddPaymentModalProps {
   paymentToEdit?: EditablePayment | null;
   /** The type selected when adding a new payment */
   defaultType?: PaymentType;
-  smartAddAvailable?: boolean;
+  /** What Scan a Bill read from a bill it couldn't save on its own */
+  prefill?: ExtractedPayment | null;
+  smartAddProvider?: SmartAddProvider | null;
 }
 
 export function AddPaymentModal({
@@ -47,7 +49,8 @@ export function AddPaymentModal({
   onClose,
   paymentToEdit = null,
   defaultType = "credit_card",
-  smartAddAvailable = false,
+  prefill = null,
+  smartAddProvider = null,
 }: AddPaymentModalProps) {
   const router = useRouter();
   const id = useId();
@@ -82,6 +85,7 @@ export function AddPaymentModal({
     if (payment.remainingBalance !== undefined) setRemainingBalance(payment.remainingBalance.toString());
     if (payment.category) setCategory(payment.category);
     if (payment.frequency) setFrequency(payment.frequency);
+    if (payment.autoPay !== undefined) setAutoPay(payment.autoPay);
   };
 
   useEffect(() => {
@@ -116,7 +120,9 @@ export function AddPaymentModal({
     setCategory("");
     setAutoPay(false);
     setFrequency("monthly");
-  }, [isOpen, paymentToEdit, defaultType]);
+    if (prefill) fillFromBill(prefill);
+    // fillFromBill only calls state setters
+  }, [isOpen, paymentToEdit, defaultType, prefill]);
 
   // Move focus into the dialog so keyboard and screen reader users land in it
   useEffect(() => {
@@ -236,8 +242,18 @@ export function AddPaymentModal({
         </div>
 
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-6">
+          {prefill && !isEditing ? (
+            <div
+              role="status"
+              className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
+            >
+              {smartAddProvider ?? "AI"} read this from your bill but couldn't find everything a
+              payment needs. Fill in the rest, check it against your bill, and save.
+            </div>
+          ) : null}
+
           {isEditing ? null : (
-            <SmartAddPanel available={smartAddAvailable} onFill={fillFromBill} />
+            <SmartAddPanel provider={smartAddProvider} onFill={fillFromBill} />
           )}
 
           {/* Type Selector */}

@@ -6,7 +6,7 @@ import { LegalPage } from './LegalPage'
 // actually sends data to.
 export function PrivacyPolicyPage() {
   return (
-    <LegalPage title="Privacy Policy" effectiveDate="October 21, 2026">
+    <LegalPage title="Privacy Policy" effectiveDate="October 31, 2026">
       <p>
         MoneyScope ("MoneyScope", "we", "us") is a bill and payment tracker operated by Mir
         Sameer Irfan, an individual based in Ontario, Canada. This policy explains what personal
@@ -28,10 +28,11 @@ export function PrivacyPolicyPage() {
           numbers; MoneyScope does not need them.
         </li>
         <li>
-          <strong>Smart add (coming soon):</strong> once it is available, if you use "Fill in
-          from a bill", the text, photo, or PDF you add is sent to Anthropic's Claude to read the
-          payment details. MoneyScope does not
-          store it; we only record that you made a request, to limit daily use.
+          <strong>Smart add (coming soon):</strong> once it is available, if you use "Scan a
+          Bill" or "Fill in from a bill", the text, photo, or PDF you add is sent to an AI
+          service, Google's Gemini or Anthropic's Claude, to read the payment details. MoneyScope
+          does not store the document; we only record that you made a request, to limit daily
+          use, and save the payment it reads as one of your payments.
         </li>
         <li>
           <strong>Technical information:</strong> the IP address and browser details of each
@@ -69,10 +70,14 @@ export function PrivacyPolicyPage() {
         <li><strong>Resend</strong> delivers our emails.</li>
         <li><strong>Sentry</strong> receives the error reports described above.</li>
         <li>
-          <strong>Anthropic</strong> will receive what you submit to Smart add once it is
-          available, only when you use it,
-          and processes it under its commercial terms, which do not allow it to train its models
-          on that content.
+          <strong>Google</strong> (the Gemini API) will receive what you submit to Smart add
+          once it is available, only when you use it, and processes it under its terms for paid
+          services, which do not allow it to use that content to improve its products.
+        </li>
+        <li>
+          <strong>Anthropic</strong> receives what you submit to Smart add instead of Google if
+          we use its Claude AI for Smart add, and processes it under its commercial terms, which
+          do not allow it to train its models on that content.
         </li>
       </ul>
       <p>

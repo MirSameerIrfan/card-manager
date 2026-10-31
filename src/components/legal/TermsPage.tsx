@@ -4,7 +4,7 @@ import { LegalPage } from './LegalPage'
 
 export function TermsPage() {
   return (
-    <LegalPage title="Terms of Service" effectiveDate="October 21, 2026">
+    <LegalPage title="Terms of Service" effectiveDate="October 31, 2026">
       <p>
         These Terms of Service ("Terms") are an agreement between you and Mir Sameer Irfan, an
         individual based in Ontario, Canada, who operates MoneyScope ("MoneyScope", "we", "us"). They
@@ -42,10 +42,11 @@ export function TermsPage() {
         <li>give financial, investment, credit, legal, tax, or accounting advice.</li>
       </ul>
       <p>
-        Smart add ("Fill in from a bill") uses Claude, an AI model from Anthropic, to suggest
-        payment details from a bill you provide. AI suggestions can be incomplete or wrong, so
-        check every field against your bill before you save it. Only submit documents you are
-        allowed to share.
+        Smart add ("Scan a Bill" and "Fill in from a bill") uses an AI model, Google's Gemini
+        or Anthropic's Claude, to read payment details from a bill you provide. "Scan a Bill"
+        saves the payment it reads straight away. AI can misread a bill or miss details, so
+        check every payment it adds or fills in against your bill, and correct it. Only submit
+        documents you are allowed to share.
       </p>
       <p>
         Everything the Service shows, including due dates, statuses, totals, and balances, is

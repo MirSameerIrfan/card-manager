@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
+  checkSmartAddFile,
   formatDate,
   countDueThisWeekMonday,
   describeDuePayments,
@@ -277,5 +278,22 @@ describe('localDateKey', () => {
     it('pads single-digit months and days', () => {
       expect(localDateKey(new Date('2026-01-05T20:00:00.000Z'))).toBe('2026-01-05')
     })
+  })
+})
+
+describe('checkSmartAddFile', () => {
+  it.each(['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])('accepts %s', (type) => {
+    expect(checkSmartAddFile({ type, size: 1000 })).toBeNull()
+  })
+
+  it.each(['image/gif', 'image/heic', 'text/plain', ''])('rejects %s', (type) => {
+    expect(checkSmartAddFile({ type, size: 1000 })).toBe('Use a JPG, PNG, or WebP photo, or a PDF.')
+  })
+
+  it('rejects a file over 4 MB', () => {
+    expect(checkSmartAddFile({ type: 'image/jpeg', size: 4 * 1024 * 1024 })).toBeNull()
+    expect(checkSmartAddFile({ type: 'image/jpeg', size: 4 * 1024 * 1024 + 1 })).toBe(
+      'That file is over 4 MB. Try a smaller photo or a screenshot.',
+    )
   })
 })

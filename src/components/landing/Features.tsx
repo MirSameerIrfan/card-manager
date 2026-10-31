@@ -28,8 +28,8 @@ const features = [
     },
     {
         icon: Zap,
-        title: 'Smart Add with Claude',
-        description: 'Coming soon: paste a bill or upload a photo of it, and Claude fills in the payment for you to check.',
+        title: 'Smart Add',
+        description: 'Coming soon: snap a photo of a bill or EMI notice, and AI adds the payment for you to check.',
         color: 'from-blue-500 to-indigo-500'
     },
     {
